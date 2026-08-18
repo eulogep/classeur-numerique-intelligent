@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './FolderTree.css';
 
-const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, documents = [] }) => {
+const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, documents = [], onDocumentsChange }) => {
   const [hoveredFolder, setHoveredFolder] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -12,13 +12,11 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
 
   // Fonction pour compter les documents dans un dossier
   const getDocumentCount = (folderPath) => {
-    const documents = JSON.parse(localStorage.getItem('classeurDocuments') || '[]');
     return documents.filter(doc => doc.path === folderPath).length;
   };
 
   // Fonction pour obtenir la taille totale des documents dans un dossier
   const getFolderSize = (folderPath) => {
-    const documents = JSON.parse(localStorage.getItem('classeurDocuments') || '[]');
     const folderDocs = documents.filter(doc => doc.path === folderPath);
     const totalSize = folderDocs.reduce((sum, doc) => sum + (doc.size || 0), 0);
     return formatFileSize(totalSize);
@@ -34,10 +32,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
   };
 
   // Fonction pour compter le total des documents
-  const getTotalDocumentCount = () => {
-    const documents = JSON.parse(localStorage.getItem('classeurDocuments') || '[]');
-    return documents.length;
-  };
+  const getTotalDocumentCount = () => documents.length;
 
   const handleAddFolder = () => {
     if (!newFolderName.trim()) {
@@ -94,14 +89,11 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
     const oldPath = editingFolder.path;
     const newPath = oldPath.replace(editingFolder.name, newFolderName.trim());
 
-    // Mettre à jour le chemin de tous les documents dans ce dossier
-    const updatedDocuments = JSON.parse(localStorage.getItem('classeurDocuments') || '[]');
-    updatedDocuments.forEach(doc => {
-      if (doc.path === oldPath) {
-        doc.path = newPath;
-      }
-    });
-    localStorage.setItem('classeurDocuments', JSON.stringify(updatedDocuments));
+    // Mettre à jour le chemin de tous les documents dans ce dossier.
+    const updatedDocuments = documents.map(doc => (
+      doc.path === oldPath ? { ...doc, path: newPath } : doc
+    ));
+    onDocumentsChange?.(updatedDocuments);
 
     // Mettre à jour la structure des dossiers
     const pathParts = oldPath.split(' > ');
@@ -135,11 +127,10 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
   const handleDeleteFolder = (folderPath) => {
     if (window.confirm(`Êtes-vous sûr de vouloir supprimer le dossier "${folderPath}" et tous ses documents ?`)) {
       const updatedFolders = { ...folders };
-      const updatedDocuments = JSON.parse(localStorage.getItem('classeurDocuments') || '[]');
-      
-      // Supprimer tous les documents du dossier
-      const filteredDocuments = updatedDocuments.filter(doc => !doc.path.startsWith(folderPath));
-      localStorage.setItem('classeurDocuments', JSON.stringify(filteredDocuments));
+
+      // Supprimer tous les documents du dossier.
+      const filteredDocuments = documents.filter(doc => !doc.path.startsWith(folderPath));
+      onDocumentsChange?.(filteredDocuments);
 
       // Supprimer le dossier de la structure
       const pathParts = folderPath.split(' > ');

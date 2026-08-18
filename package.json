@@ -8,7 +8,6 @@
     "start": "cd frontend && npm start",
     "build": "cd frontend && npm run build",
     "test": "cd frontend && npm test",
-    "eject": "cd frontend && npm run eject",
     "install:all": "npm install && cd frontend && npm install",
     "predeploy": "cd frontend && npm run build",
     "deploy": "cd frontend && npm run deploy"

@@ -70,6 +70,7 @@ Un classeur numérique simple et efficace pour organiser vos cours et documents 
 ## 🛠️ Technologies
 
 - React 18
+- Vite 8
 - CSS moderne
 - Stockage local (localStorage)
 
@@ -83,13 +84,20 @@ Ce classeur est spécialement conçu pour :
 
 ## 🚀 Démarrage
 
-1. Assurez-vous d'avoir Node.js installé
+1. Assurez-vous d'avoir Node.js 20.19+ installé.
 2. Dans le dossier `frontend`, exécutez :
    ```bash
    npm install
-   npm start
+   npm run dev
    ```
-3. Ouvrez votre navigateur sur `http://localhost:3000`
+3. Ouvrez l’adresse affichée par Vite, généralement `http://localhost:5173`.
+
+Pour vérifier le projet avant une publication :
+
+```bash
+npm test
+npm run build
+```
 
 ## 📝 Formats supportés
 

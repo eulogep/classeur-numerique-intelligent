@@ -29,14 +29,41 @@ function App() {
   const [showDynamicCards, setShowDynamicCards] = useState(false);
 
   useEffect(() => {
-    const savedFolders = localStorage.getItem('classeurFolders');
-    const savedDocuments = localStorage.getItem('classeurDocuments');
-    if (savedFolders) setFolders(JSON.parse(savedFolders));
-    if (savedDocuments) setDocuments(JSON.parse(savedDocuments));
+    const loadStoredData = (key, isValid) => {
+      try {
+        const rawValue = localStorage.getItem(key);
+        if (!rawValue) return null;
+
+        const value = JSON.parse(rawValue);
+        if (isValid(value)) return value;
+      } catch (error) {
+        // Une donnée locale invalide ne doit pas empêcher le démarrage de l'application.
+      }
+
+      try {
+        localStorage.removeItem(key);
+      } catch (error) {
+        // Le stockage peut être indisponible (navigation privée ou politique du navigateur).
+      }
+      return null;
+    };
+
+    const savedFolders = loadStoredData(
+      'classeurFolders',
+      (value) => value && typeof value === 'object' && !Array.isArray(value)
+    );
+    const savedDocuments = loadStoredData('classeurDocuments', Array.isArray);
+
+    if (savedFolders) setFolders(savedFolders);
+    if (savedDocuments) setDocuments(savedDocuments);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('classeurFolders', JSON.stringify(folders));
+    try {
+      localStorage.setItem('classeurFolders', JSON.stringify(folders));
+    } catch (error) {
+      if (window.showToast) window.showToast('error', 'Stockage', 'Impossible d’enregistrer les dossiers localement.');
+    }
   }, [folders]);
 
   useEffect(() => {
@@ -45,12 +72,17 @@ function App() {
       content: doc.type && (doc.type.includes('image') || doc.type.includes('text') || doc.type.includes('pdf'))
         ? doc.content : null,
     }));
+
     try {
       localStorage.setItem('classeurDocuments', JSON.stringify(docsToSave));
-    } catch (e) {
-      const slim = documents.map(d => ({ ...d, content: null }));
-      localStorage.setItem('classeurDocuments', JSON.stringify(slim));
-      if (window.showToast) window.showToast('warning', 'Stockage', 'Quota dépassé, aperçus non conservés.');
+    } catch (error) {
+      const slimDocuments = documents.map(doc => ({ ...doc, content: null }));
+      try {
+        localStorage.setItem('classeurDocuments', JSON.stringify(slimDocuments));
+        if (window.showToast) window.showToast('warning', 'Stockage', 'Quota dépassé, aperçus non conservés.');
+      } catch (fallbackError) {
+        if (window.showToast) window.showToast('error', 'Stockage', 'Impossible d’enregistrer les documents localement.');
+      }
     }
   }, [documents]);
 
@@ -219,6 +251,7 @@ function App() {
               selectedFolder={selectedFolder}
               onFoldersChange={handleFoldersChange}
               documents={documents}
+              onDocumentsChange={setDocuments}
             />
           </div>
         </aside>
