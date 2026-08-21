@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './DocumentGallery.css';
 
 const getFileIcon = (fileType) => {
@@ -141,8 +141,11 @@ const PreviewModal = ({ document, onClose }) => {
   );
 };
 
+const PAGE_SIZE = 48;
+
 const DocumentGallery = ({ documents, onDelete }) => {
   const [previewDoc, setPreviewDoc] = useState(null);
+  const [page, setPage] = useState(0);
   const typeColors = {
     PDF: '#ef4444', Document: '#3b82f6', Image: '#10b981',
     Vidéo: '#8b5cf6', Audio: '#f59e0b', Archive: '#6b7280',
@@ -158,6 +161,17 @@ const DocumentGallery = ({ documents, onDelete }) => {
     anchor.click();
     if (doc.content instanceof Blob) window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
   };
+
+  const pageCount = Math.max(1, Math.ceil(documents.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleDocuments = useMemo(() => {
+    const start = currentPage * PAGE_SIZE;
+    return documents.slice(start, start + PAGE_SIZE);
+  }, [currentPage, documents]);
+
+  useEffect(() => {
+    if (page >= pageCount) setPage(Math.max(pageCount - 1, 0));
+  }, [page, pageCount]);
 
   if (documents.length === 0) {
     return (
@@ -178,7 +192,7 @@ const DocumentGallery = ({ documents, onDelete }) => {
       </div>
 
       <div className="documents-grid">
-        {documents.map((doc) => {
+        {visibleDocuments.map((doc) => {
           const fileType = getFileType(doc.type);
           const color = typeColors[fileType] || '#94a3b8';
           return (
@@ -194,6 +208,18 @@ const DocumentGallery = ({ documents, onDelete }) => {
           );
         })}
       </div>
+
+      {pageCount > 1 && (
+        <nav className="gallery-pagination" aria-label="Pagination des documents">
+          <button type="button" onClick={() => setPage((current) => Math.max(current - 1, 0))} disabled={currentPage === 0}>
+            Précédent
+          </button>
+          <span aria-live="polite">Page {currentPage + 1} sur {pageCount} — {documents.length} documents</span>
+          <button type="button" onClick={() => setPage((current) => Math.min(current + 1, pageCount - 1))} disabled={currentPage === pageCount - 1}>
+            Suivant
+          </button>
+        </nav>
+      )}
 
       {previewDoc && <PreviewModal document={previewDoc} onClose={() => setPreviewDoc(null)} />}
     </div>

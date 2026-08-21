@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './SearchBar.css';
 import { useIndexedDbSetting } from '../lib/storage/useIndexedDbSetting';
+import { searchDocumentIndex } from '../lib/storage/indexedDbStorage';
 
 const SearchBar = ({ onSearch, onClear, documents = [], folders = {} }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -11,22 +12,36 @@ const SearchBar = ({ onSearch, onClear, documents = [], folders = {} }) => {
   const [searchHistory, setSearchHistory] = useIndexedDbSetting('searchHistory', []);
   const searchInputRef = useRef(null);
 
-  const generateSuggestions = useCallback((term) => {
+  const generateSuggestions = useCallback(async (term) => {
     const suggestions = [];
     const lowerTerm = term.toLowerCase();
 
-    // Suggestions de documents
-    documents.forEach(doc => {
-      if (doc.name.toLowerCase().includes(lowerTerm)) {
-        suggestions.push({
-          type: 'document',
-          id: doc.id,
-          name: doc.name,
-          path: doc.path,
-          icon: getFileTypeIcon(doc.type),
-          preview: `Document dans ${doc.path}`
-        });
-      }
+    // L’index ne contient que les métadonnées : la recherche évite de parcourir les contenus binaires.
+    let indexedDocuments = [];
+    try {
+      indexedDocuments = await searchDocumentIndex(term, 8);
+    } catch (error) {
+      indexedDocuments = [];
+    }
+
+    const matchingDocuments = indexedDocuments.length > 0
+      ? indexedDocuments.map((document) => ({
+        id: document.documentId,
+        name: document.name,
+        path: document.path,
+        type: document.type,
+      }))
+      : documents.filter((document) => document.name.toLowerCase().includes(lowerTerm));
+
+    matchingDocuments.forEach((doc) => {
+      suggestions.push({
+        type: 'document',
+        id: doc.id,
+        name: doc.name,
+        path: doc.path,
+        icon: getFileTypeIcon(doc.type),
+        preview: `Document dans ${doc.path}`,
+      });
     });
 
     // Suggestions de dossiers
@@ -74,16 +89,21 @@ const SearchBar = ({ onSearch, onClear, documents = [], folders = {} }) => {
     return suggestions.slice(0, 8); // Limiter à 8 suggestions
   }, [documents, folders, searchHistory]);
 
-  // Gérer les suggestions de recherche
+  // Gérer les suggestions de recherche sans appliquer une réponse asynchrone devenue obsolète.
   useEffect(() => {
+    let active = true;
     if (searchTerm.length > 0) {
-      const newSuggestions = generateSuggestions(searchTerm);
-      setSuggestions(newSuggestions);
-      setShowSuggestions(true);
+      void generateSuggestions(searchTerm).then((newSuggestions) => {
+        if (!active) return;
+        setSuggestions(newSuggestions);
+        setShowSuggestions(true);
+      });
     } else {
       setSuggestions([]);
       setShowSuggestions(false);
     }
+
+    return () => { active = false; };
   }, [searchTerm, generateSuggestions]);
 
   // Gérer les raccourcis clavier

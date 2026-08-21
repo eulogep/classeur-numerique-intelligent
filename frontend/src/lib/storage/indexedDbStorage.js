@@ -1,11 +1,12 @@
 const DATABASE_NAME = 'classeur-numerique-intelligent';
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 const STORES = {
   workspace: 'workspace',
   backups: 'backups',
   settings: 'settings',
   metadata: 'metadata',
+  searchIndex: 'searchIndex',
 };
 
 const WORKSPACE_ID = 'current';
@@ -66,6 +67,12 @@ const schemaMigrations = {
       database.createObjectStore(STORES.metadata, { keyPath: 'key' });
     }
   },
+  2: (database) => {
+    if (!database.objectStoreNames.contains(STORES.searchIndex)) {
+      const store = database.createObjectStore(STORES.searchIndex, { keyPath: 'documentId' });
+      store.createIndex('updatedAt', 'updatedAt');
+    }
+  },
 };
 
 const requestToPromise = (request) => new Promise((resolve, reject) => {
@@ -108,6 +115,32 @@ const readAllRecords = async (database, storeName) => {
   const result = await requestToPromise(transaction.objectStore(storeName).getAll());
   await transactionToPromise(transaction);
   return result;
+};
+
+const normalizeSearchValue = (value = '') => String(value)
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLocaleLowerCase('fr-FR');
+
+const createSearchIndexRecord = (document) => ({
+  documentId: String(document.id),
+  name: document.name || '',
+  path: document.path || '',
+  type: document.type || 'application/octet-stream',
+  size: Number(document.size) || 0,
+  lastModified: document.lastModified || null,
+  searchableText: normalizeSearchValue(`${document.name || ''} ${document.path || ''} ${document.type || ''}`),
+  updatedAt: new Date().toISOString(),
+});
+
+const synchronizeSearchIndex = async (database, documents) => {
+  const transaction = database.transaction(STORES.searchIndex, 'readwrite');
+  const store = transaction.objectStore(STORES.searchIndex);
+  store.clear();
+  (documents || []).filter((document) => document?.id != null).forEach((document) => {
+    store.put(createSearchIndexRecord(document));
+  });
+  await transactionToPromise(transaction);
 };
 
 const migrateLegacyLocalStorage = async (database) => {
@@ -171,6 +204,8 @@ export const initializeStorage = () => {
       .then(async (database) => {
         databaseInstance = database;
         await migrateLegacyLocalStorage(database);
+        const workspace = await readRecord(database, STORES.workspace, WORKSPACE_ID);
+        await synchronizeSearchIndex(database, workspace?.documents || []);
         return database;
       })
       .catch((error) => {
@@ -193,15 +228,34 @@ export const getWorkspace = async () => {
 
 export const saveWorkspace = async ({ folders, documents }) => {
   const database = await initializeStorage();
-  const transaction = database.transaction(STORES.workspace, 'readwrite');
+  const safeDocuments = isArray(documents) ? documents : [];
+  const transaction = database.transaction([STORES.workspace, STORES.searchIndex], 'readwrite');
   transaction.objectStore(STORES.workspace).put({
     id: WORKSPACE_ID,
     folders: isObject(folders) ? folders : {},
-    documents: isArray(documents) ? documents : [],
+    documents: safeDocuments,
     updatedAt: new Date().toISOString(),
     version: DATABASE_VERSION,
   });
+
+  const searchStore = transaction.objectStore(STORES.searchIndex);
+  searchStore.clear();
+  safeDocuments.filter((document) => document?.id != null).forEach((document) => {
+    searchStore.put(createSearchIndexRecord(document));
+  });
   await transactionToPromise(transaction);
+};
+
+export const searchDocumentIndex = async (query, limit = 8) => {
+  const normalizedQuery = normalizeSearchValue(query).trim();
+  if (!normalizedQuery) return [];
+
+  const database = await initializeStorage();
+  const records = await readAllRecords(database, STORES.searchIndex);
+  return records
+    .filter((record) => record.searchableText.includes(normalizedQuery))
+    .sort((first, second) => first.name.localeCompare(second.name, 'fr-FR'))
+    .slice(0, limit);
 };
 
 export const listBackups = async () => {

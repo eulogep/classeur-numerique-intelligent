@@ -157,3 +157,39 @@
   line-height: 1.6; color: #1e293b; background: white; padding: 1.5rem;
   border-radius: 8px; width: 100%; max-height: 70vh; overflow: auto;
 }
+
+.gallery-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  color: var(--text-secondary, #9896B0);
+  font-size: 0.8rem;
+}
+
+.gallery-pagination button {
+  border: 1px solid var(--border, rgba(255,255,255,0.07));
+  border-radius: 7px;
+  padding: 0.45rem 0.7rem;
+  background: var(--bg-surface-2, #1A1928);
+  color: var(--text-primary, #E2E0F5);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gallery-pagination button:hover:not(:disabled) {
+  border-color: var(--primary-light, #B490FF);
+}
+
+.gallery-pagination button:focus-visible,
+.doc-thumbnail:focus-visible,
+.action-icon-btn:focus-visible {
+  outline: 3px solid rgba(124, 92, 252, 0.45);
+  outline-offset: 2px;
+}
+
+.gallery-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
