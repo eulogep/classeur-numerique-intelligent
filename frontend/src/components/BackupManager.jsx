@@ -1,5 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import './BackupManager.css';
+import { deleteBackupById, listBackups, replaceBackups } from '../lib/storage/indexedDbStorage';
+
+const isValidBackup = (backup) => (
+  backup &&
+  typeof backup === 'object' &&
+  backup.folders &&
+  typeof backup.folders === 'object' &&
+  !Array.isArray(backup.folders) &&
+  Array.isArray(backup.documents)
+);
 
 const BackupManager = ({ folders, documents, onRestore }) => {
   const [backups, setBackups] = useState([]);
@@ -8,41 +18,52 @@ const BackupManager = ({ folders, documents, onRestore }) => {
   const [backupProgress, setBackupProgress] = useState(0);
 
   useEffect(() => {
-    loadBackups();
-  }, []);
+    let isMounted = true;
 
-  const loadBackups = () => {
-    const savedBackups = localStorage.getItem('backups');
-    if (savedBackups) {
-      setBackups(JSON.parse(savedBackups));
-    }
-  };
+    const loadBackups = async () => {
+      try {
+        const savedBackups = await listBackups();
+        if (isMounted) setBackups(savedBackups.filter(isValidBackup));
+      } catch (error) {
+        if (isMounted) setBackups([]);
+      }
+    };
+
+    void loadBackups();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const createBackup = async () => {
     setIsCreatingBackup(true);
     setBackupProgress(0);
 
-    // Simuler le processus de sauvegarde
-    for (let i = 0; i <= 100; i += 10) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-      setBackupProgress(i);
+    try {
+      // Simuler le processus de sauvegarde
+      for (let i = 0; i <= 100; i += 10) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        setBackupProgress(i);
+      }
+
+      const backup = {
+        id: Date.now(),
+        name: `Sauvegarde ${new Date().toLocaleString('fr-FR')}`,
+        date: new Date().toISOString(),
+        folders: JSON.parse(JSON.stringify(folders)),
+        documents: JSON.parse(JSON.stringify(documents)),
+        size: calculateBackupSize(folders, documents)
+      };
+
+      const updatedBackups = [backup, ...backups].slice(0, 10);
+      await replaceBackups(updatedBackups);
+      setBackups(updatedBackups);
+    } catch (error) {
+      window.alert('Impossible de créer la sauvegarde. Vérifiez l’espace de stockage disponible.');
+    } finally {
+      setIsCreatingBackup(false);
+      setBackupProgress(0);
     }
-
-    const backup = {
-      id: Date.now(),
-      name: `Sauvegarde ${new Date().toLocaleString('fr-FR')}`,
-      date: new Date().toISOString(),
-      folders: JSON.parse(JSON.stringify(folders)),
-      documents: JSON.parse(JSON.stringify(documents)),
-      size: calculateBackupSize(folders, documents)
-    };
-
-    const updatedBackups = [backup, ...backups.slice(0, 9)]; // Garder max 10 sauvegardes
-    setBackups(updatedBackups);
-    localStorage.setItem('backups', JSON.stringify(updatedBackups));
-
-    setIsCreatingBackup(false);
-    setBackupProgress(0);
   };
 
   const calculateBackupSize = (folders, documents) => {
@@ -59,17 +80,25 @@ const BackupManager = ({ folders, documents, onRestore }) => {
   };
 
   const restoreBackup = (backup) => {
+    if (!isValidBackup(backup)) {
+      window.alert('Cette sauvegarde est invalide et ne peut pas être restaurée.');
+      return;
+    }
+
     if (window.confirm(`Êtes-vous sûr de vouloir restaurer la sauvegarde "${backup.name}" ? Cela remplacera vos données actuelles.`)) {
       onRestore(backup.folders, backup.documents);
       setShowBackupPanel(false);
     }
   };
 
-  const deleteBackup = (backupId) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette sauvegarde ?')) {
-      const updatedBackups = backups.filter(b => b.id !== backupId);
-      setBackups(updatedBackups);
-      localStorage.setItem('backups', JSON.stringify(updatedBackups));
+  const deleteBackup = async (backupId) => {
+    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette sauvegarde ?')) return;
+
+    try {
+      await deleteBackupById(backupId);
+      setBackups(backups.filter((backup) => backup.id !== backupId));
+    } catch (error) {
+      window.alert('Impossible de supprimer cette sauvegarde.');
     }
   };
 
@@ -88,19 +117,19 @@ const BackupManager = ({ folders, documents, onRestore }) => {
     const file = event.target.files[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const backup = JSON.parse(e.target.result);
-          if (backup.folders && backup.documents) {
+          if (isValidBackup(backup)) {
             const newBackup = {
               ...backup,
               id: Date.now(),
               name: `Importé - ${new Date().toLocaleString('fr-FR')}`,
               date: new Date().toISOString()
             };
-            const updatedBackups = [newBackup, ...backups];
+            const updatedBackups = [newBackup, ...backups].slice(0, 10);
+            await replaceBackups(updatedBackups);
             setBackups(updatedBackups);
-            localStorage.setItem('backups', JSON.stringify(updatedBackups));
             alert('Sauvegarde importée avec succès !');
           } else {
             alert('Fichier de sauvegarde invalide');
@@ -113,10 +142,14 @@ const BackupManager = ({ folders, documents, onRestore }) => {
     }
   };
 
-  const clearAllBackups = () => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer toutes les sauvegardes ?')) {
+  const clearAllBackups = async () => {
+    if (!window.confirm('Êtes-vous sûr de vouloir supprimer toutes les sauvegardes ?')) return;
+
+    try {
+      await replaceBackups([]);
       setBackups([]);
-      localStorage.removeItem('backups');
+    } catch (error) {
+      window.alert('Impossible de supprimer les sauvegardes.');
     }
   };
 

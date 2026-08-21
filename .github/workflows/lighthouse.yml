@@ -1,0 +1,50 @@
+name: Lighthouse Performance
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    name: Lighthouse performance audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+      - name: Serve production bundle
+        working-directory: frontend
+        run: |
+          python3 -m http.server 4173 --directory dist > /tmp/classeur-http-server.log 2>&1 &
+
+      - name: Wait for local server
+        run: curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:4173/
+
+      - name: Audit performance with Lighthouse
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          urls: http://127.0.0.1:4173/
+          runs: 3
+          uploadArtifacts: true
+          temporaryPublicStorage: true

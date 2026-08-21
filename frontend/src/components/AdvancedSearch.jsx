@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './AdvancedSearch.css';
+import { useIndexedDbSetting } from '../lib/storage/useIndexedDbSetting';
 
 const AdvancedSearch = ({ documents, onSearch, onClear }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [searchHistory, setSearchHistory] = useState([]);
+  const [searchHistory, setSearchHistory] = useIndexedDbSetting('searchHistory', []);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [filters, setFilters] = useState({
     type: 'all',
@@ -16,19 +17,6 @@ const AdvancedSearch = ({ documents, onSearch, onClear }) => {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const searchRef = useRef(null);
-
-  // Charger l'historique depuis localStorage
-  useEffect(() => {
-    const savedHistory = localStorage.getItem('searchHistory');
-    if (savedHistory) {
-      setSearchHistory(JSON.parse(savedHistory));
-    }
-  }, []);
-
-  // Sauvegarder l'historique
-  useEffect(() => {
-    localStorage.setItem('searchHistory', JSON.stringify(searchHistory));
-  }, [searchHistory]);
 
   // Générer les suggestions basées sur les documents
   useEffect(() => {
@@ -156,7 +144,6 @@ const AdvancedSearch = ({ documents, onSearch, onClear }) => {
 
   const clearHistory = () => {
     setSearchHistory([]);
-    localStorage.removeItem('searchHistory');
   };
 
   const handleKeyDown = (e) => {

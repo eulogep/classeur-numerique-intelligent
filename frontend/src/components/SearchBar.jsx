@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './SearchBar.css';
+import { useIndexedDbSetting } from '../lib/storage/useIndexedDbSetting';
 
 const SearchBar = ({ onSearch, onClear, documents = [], folders = {} }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -7,21 +8,8 @@ const SearchBar = ({ onSearch, onClear, documents = [], folders = {} }) => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [selectedSuggestion, setSelectedSuggestion] = useState(-1);
-  const [searchHistory, setSearchHistory] = useState([]);
+  const [searchHistory, setSearchHistory] = useIndexedDbSetting('searchHistory', []);
   const searchInputRef = useRef(null);
-
-  // Charger l'historique de recherche depuis localStorage
-  useEffect(() => {
-    const savedHistory = localStorage.getItem('searchHistory');
-    if (savedHistory) {
-      setSearchHistory(JSON.parse(savedHistory));
-    }
-  }, []);
-
-  // Sauvegarder l'historique de recherche
-  useEffect(() => {
-    localStorage.setItem('searchHistory', JSON.stringify(searchHistory));
-  }, [searchHistory]);
 
   const generateSuggestions = useCallback((term) => {
     const suggestions = [];

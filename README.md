@@ -1,222 +1,116 @@
-# 📚 Classeur Numérique Intelligent
+# Classeur Numérique Intelligent
 
-Un système complet de gestion documentaire intelligent qui combine organisation locale et cloud pour une expérience utilisateur optimale.
+[![Vercel](https://img.shields.io/github/deployments/eulogep/classeur-numerique-intelligent/production?label=Vercel&logo=vercel)](https://vercel.com)
+[![Lighthouse Performance](https://github.com/eulogep/classeur-numerique-intelligent/actions/workflows/lighthouse.yml/badge.svg?branch=main)](https://github.com/eulogep/classeur-numerique-intelligent/actions/workflows/lighthouse.yml)
+[![License](https://img.shields.io/badge/license-MIT-2563eb.svg)](LICENSE)
 
-## 🎯 Vue d'ensemble
+**Classeur Numérique Intelligent** est un espace documentaire **local-first** conçu pour organiser ses cours, travaux et documents administratifs sans céder le contrôle de ses données. L’application associe une arborescence flexible, l’import de fichiers, la recherche et les sauvegardes dans une interface web moderne, rapide et résiliente.
 
-Le **Classeur Numérique Intelligent** est une application moderne qui permet d'organiser, classifier et gérer vos documents de manière intelligente. Le projet supporte à la fois une utilisation locale (via Electron) et cloud (via Supabase), offrant une flexibilité maximale selon vos besoins.
+> Les données restent sur l’appareil de l’utilisateur. L’espace de travail est persisté dans IndexedDB et les anciennes données locales sont migrées automatiquement au premier démarrage.
 
-## 🚀 Fonctionnalités principales
+## Pourquoi ce projet
 
-### 📁 Gestion documentaire
-- **Import intelligent** : Import de fichiers individuels ou de dossiers entiers
-- **Classification automatique** : OCR et classification basée sur le contenu
-- **Organisation hiérarchique** : Structure de dossiers personnalisable
-- **Recherche avancée** : Recherche par contenu, métadonnées et tags
+La gestion de fichiers académiques échoue souvent pour deux raisons : les documents sont dispersés et la structure devient impossible à maintenir. Ce projet propose un classeur numérique qui traite l’organisation comme un flux simple : créer une structure, importer, retrouver, sauvegarder et reprendre son travail sur la durée.
 
-### 🎨 Interface moderne
-- **Design responsive** : Interface adaptée à tous les écrans
-- **Thèmes personnalisables** : Plusieurs thèmes visuels disponibles
-- **Navigation intuitive** : Arborescence de dossiers et galerie de documents
-- **Prévisualisation** : Aperçu des documents sans téléchargement
+| Besoin | Réponse apportée |
+|---|---|
+| Retrouver rapidement un cours | Recherche rapide, avancée et globale, avec historique local |
+| Conserver une organisation claire | Arborescence de dossiers, renommage, suppression contrôlée et compteurs |
+| Gérer différents formats | Import de documents, images, textes, PDF, médias et archives |
+| Protéger son travail | Sauvegardes locales, export JSON, import et restauration |
+| Rester propriétaire de ses données | Architecture local-first sur IndexedDB, sans transfert de document par défaut |
 
-### 🔐 Sécurité et stockage
-- **Authentification** : Système de connexion sécurisé
-- **Stockage hybride** : Local (Electron) et cloud (Supabase)
-- **Chiffrement** : Protection des données sensibles
-- **Sauvegarde** : Système de sauvegarde automatique
+## Démarrage rapide
 
-### 📊 Fonctionnalités avancées
-- **Analytics** : Statistiques d'utilisation et d'organisation
-- **To-do list intégrée** : Gestion des tâches liées aux documents
-- **Raccourcis clavier** : Navigation rapide et efficace
-- **Notifications** : Système de notifications en temps réel
+Le projet requiert **Node.js 20.19+** ; Node.js 22 est recommandé pour reproduire exactement l’environnement d’intégration continue.
 
-## 🏗️ Architecture
-
-Le projet suit une architecture modulaire avec :
-
-- **Frontend** : React.js avec interface moderne
-- **Backend** : Node.js + Express.js (pour la version cloud)
-- **OCR** : Tesseract.js pour l'extraction de texte
-- **Stockage** : Supabase (cloud) + système de fichiers local (Electron)
-- **Base de données** : PostgreSQL via Supabase
-
-## 📦 Installation
-
-### Prérequis
-- Node.js (version 16 ou supérieure)
-- npm ou yarn
-- Git
-
-### Installation complète
 ```bash
-# Cloner le repository
-git clone [URL_DU_REPO]
-cd classeur-numerique-intelligent
-
-# Installer toutes les dépendances
-npm run install:all
-
-# Démarrer l'application
-npm start
+git clone https://github.com/eulogep/classeur-numerique-intelligent.git
+cd classeur-numerique-intelligent/frontend
+npm ci
+npm run dev
 ```
 
-### Installation rapide (frontend uniquement)
+Vite affiche ensuite l’URL locale, généralement `http://localhost:5173`.
+
+| Commande | Usage |
+|---|---|
+| `npm run dev` | Démarre l’application en développement |
+| `npm test` | Exécute les tests Vitest |
+| `npm run test:e2e` | Exécute les parcours Playwright sur Chromium |
+| `npm run build` | Produit le bundle Vite optimisé |
+| `npm audit --audit-level=low` | Vérifie les dépendances frontend |
+
+## Fonctionnalités principales
+
+L’application met l’accent sur les parcours qui comptent au quotidien : gérer une structure de dossiers, classer des documents, les retrouver rapidement et protéger son organisation.
+
+| Domaine | Fonctionnalités |
+|---|---|
+| Organisation | Création de dossiers et sous-dossiers, renommage, suppression récursive et compteurs de documents |
+| Documents | Import multiple, métadonnées, aperçu pour les formats compatibles et suppression |
+| Recherche | Recherche rapide, recherche avancée, filtres, tri et recherche globale au clavier |
+| Visualisation | Dashboard de synthèse, cartes dynamiques et statistiques locales |
+| Personnalisation | Thèmes, palettes personnalisées et raccourcis clavier |
+| Résilience | Sauvegardes, export/import JSON, restauration et migration automatique des données existantes |
+
+## Architecture
+
+Le code est structuré pour isoler clairement les règles métier, les intentions utilisateur et la composition visuelle.
+
+```text
+frontend/src/
+├── entities/       # Règles pures : dossiers et documents
+├── features/       # Cas d’usage : navigation, gestion de dossiers et documents
+├── widgets/        # Composition : en-tête, overlays, sidebar et contenu principal
+├── lib/storage/    # IndexedDB, migrations et préférences
+└── components/     # Éléments UI spécialisés réutilisés par les features
+```
+
+L’application est orchestrée par `useWorkspaceCoordinator`. Ce module gère la persistance IndexedDB, la sélection, le filtrage, les sauvegardes et les statistiques. Les widgets reçoivent ensuite des données et des événements, sans dépendre directement de la base locale.
+
+## Qualité, sécurité et performance
+
+La qualité n’est pas laissée à la seule vérification manuelle. Les parcours critiques sont automatisés et le dépôt dispose de contrôles dédiés à la sécurité, au déploiement et aux performances.
+
+| Contrôle | Couverture |
+|---|---|
+| Vitest | Démarrage, migration IndexedDB, persistance et règles de l’arborescence |
+| Playwright | Migration, création de dossiers, import, recherche, sauvegarde et restauration |
+| GitGuardian et Snyk | Détection de secrets et de vulnérabilités lors des pull requests |
+| Vercel | Déploiements de prévisualisation pour les pull requests |
+| Lighthouse CI | Audit de performance répété trois fois sur `main` et les pull requests |
+
+Les vérifications locales actuelles comprennent **7 tests Vitest**, **5 parcours Playwright**, un build Vite de production et un audit npm sans vulnérabilité au niveau `low`.
+
+## Vie privée et stockage
+
+Les dossiers, documents, préférences et sauvegardes sont stockés dans IndexedDB sous forme de données locales. La migration depuis `localStorage` est idempotente : elle s’exécute une seule fois et inscrit son état dans les métadonnées de la base. Cette approche fournit une meilleure capacité de stockage et une base solide pour une synchronisation optionnelle future.
+
+## Feuille de route
+
+La fondation technique est prête pour des améliorations centrées sur le produit : indexation optimisée des grandes bibliothèques, virtualisation de galerie, aperçus enrichis, OCR local et, à terme, synchronisation multi-appareils optionnelle avec une stratégie de chiffrement explicite.
+
+Les propositions d’amélioration, les bugs et les contributions sont les bienvenus. Consultez le [guide de contribution](#contribuer) et ouvrez une issue pour discuter d’un changement significatif.
+
+## Contribuer
+
+Les contributions suivent un cycle simple : créer une branche, exécuter les validations, ouvrir une pull request descriptive et vérifier les contrôles automatisés. Les modifications métier doivent préserver les tests existants et ajouter une couverture lorsqu’elles créent un nouveau parcours utilisateur.
+
 ```bash
-cd frontend
-npm install
-npm start
-```
-
-## 🔧 Configuration
-
-### Configuration Supabase (optionnel)
-1. Créez un projet Supabase
-2. Exécutez le script SQL dans `SUPABASE_SETUP.sql`
-3. Configurez les variables d'environnement dans `frontend/.env`
-
-### Configuration Electron (optionnel)
-```bash
-# Pour créer l'application desktop
-cd frontend
-npm run electron
-```
-
-## 📁 Structure du projet
-
-```
-classeur-numerique-intelligent/
-├── 📁 frontend/                 # Application React principale
-│   ├── 📁 src/
-│   │   ├── 📁 components/      # Composants React
-│   │   ├── 📁 contexts/        # Contextes React
-│   │   ├── 📁 utils/           # Utilitaires
-│   │   └── 📁 lib/             # Bibliothèques
-│   ├── 📁 public/              # Assets statiques
-│   └── package.json
-├── 📁 dist/                     # Build de production
-├── 📁 node_modules/             # Dépendances racine
-├── package.json                 # Configuration racine
-├── ARCHITECTURE.md              # Documentation technique
-├── SUPABASE_SETUP.sql           # Script de configuration DB
-└── WIREFRAMES.md                # Maquettes UI
-```
-
-## 🎓 Cas d'usage
-
-### Pour les étudiants
-- **Organisation par année** : Prépa, Première, Terminale, ESIEA, SIA
-- **Spécialisation Data** : Dossiers dédiés à la data science
-- **Documents administratifs** : Gestion des certificats et notes
-
-### Pour les professionnels
-- **Gestion de projet** : Organisation par client/projet
-- **Archivage intelligent** : Classification automatique des documents
-- **Collaboration** : Partage et synchronisation cloud
-
-## 🛠️ Technologies utilisées
-
-### Frontend
-- **React 18** : Interface utilisateur
-- **CSS moderne** : Styling et animations
-- **Material UI / shadcn/ui** : Composants UI
-- **Electron** : Application desktop
-
-### Backend
-- **Node.js** : Runtime JavaScript
-- **Express.js** : Framework web
-- **Supabase** : Backend-as-a-Service
-- **PostgreSQL** : Base de données
-
-### Outils
-- **Tesseract.js** : OCR (Reconnaissance optique de caractères)
-- **JWT** : Authentification
-- **WebRTC** : Communication temps réel
-
-## 📝 Formats supportés
-
-- **Documents** : PDF, DOC, DOCX, TXT, RTF
-- **Images** : JPG, JPEG, PNG, GIF, BMP, TIFF
-- **Vidéos** : MP4, AVI, MOV, WMV
-- **Audio** : MP3, WAV, FLAC, AAC
-- **Archives** : ZIP, RAR, 7Z, TAR
-- **Présentations** : PPT, PPTX, KEY
-
-## 🚀 Déploiement
-
-### GitHub Pages (Recommandé)
-
-L'application est configurée pour un déploiement automatique sur GitHub Pages.
-
-**🌐 Application en ligne** : [https://euloge-mabiala.github.io/classeur-numerique-intelligent](https://euloge-mabiala.github.io/classeur-numerique-intelligent)
-
-**🌐 Application en ligne (glm5)** : https://classeur-intelligent.space.z.ai
-#### Déploiement automatique
-```bash
-# Le déploiement se fait automatiquement à chaque push
-git push origin main
-```
-
-#### Déploiement manuel
-```bash
-# Depuis la racine du projet
-npm run deploy
-
-# Ou depuis le dossier frontend
-cd frontend && npm run deploy
-```
-
-#### Configuration requise
-1. Activez GitHub Pages dans les paramètres du repository
-2. Source : "Deploy from a branch"
-3. Branch : `gh-pages`
-
-### Autres méthodes de déploiement
-
-#### Production locale
-```bash
+npm test
+npm run test:e2e
 npm run build
 ```
 
-#### Electron (Desktop)
-```bash
-cd frontend
-npm run electron
-```
+## Documentation complémentaire
 
-## 🤝 Contribution
+| Document | Contenu |
+|---|---|
+| [Rapport complet des améliorations](docs/PROJECT_IMPROVEMENTS_REPORT.md) | Modernisation, fiabilité, architecture et CI/CD |
+| [Architecture modulaire](docs/MODULAR_ARCHITECTURE_PROPOSAL.md) | Structure cible et stratégie de migration progressive |
+| [Plan de tests Playwright](docs/PLAYWRIGHT_TEST_PLAN.md) | Parcours end-to-end et critères d’acceptation |
 
-1. Fork le projet
-2. Créez une branche pour votre fonctionnalité
-3. Committez vos changements
-4. Poussez vers la branche
-5. Ouvrez une Pull Request
+## Licence
 
-## 👨‍💻 Auteur
-
-**EULOGE JUNIOR MABIALA**
-
-Développeur passionné par l'organisation documentaire et les technologies modernes. Ce projet est le fruit de nombreuses heures de développement et de réflexion sur l'optimisation de la gestion documentaire.
-
-## 📄 Licence
-
-Ce projet est sous licence MIT. Voir le fichier `LICENSE` pour plus de détails.
-
-## 📞 Support
-
-- **Documentation** : Consultez les fichiers `.md` dans le projet
-- **Issues** : Utilisez les issues GitHub pour signaler des bugs
-- **Discussions** : Forum GitHub pour les questions générales
-
-## 🔄 Roadmap
-
-- [ ] Intégration IA pour classification avancée
-- [ ] Synchronisation multi-appareils
-- [ ] API publique pour intégrations
-- [ ] Mode hors-ligne amélioré
-- [ ] Support de plus de formats de fichiers
-
----
-
-**Développé avec ❤️ par EULOGE JUNIOR MABIALA pour une organisation documentaire intelligente** 
+Ce projet est distribué sous licence MIT.
