@@ -1,5 +1,5 @@
 const DATABASE_NAME = 'classeur-numerique-intelligent';
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 export const workspaceFixture = {
   folders: {
@@ -44,6 +44,10 @@ export const seedWorkspace = async (page, workspace = workspaceFixture) => {
         if (!database.objectStoreNames.contains('backups')) database.createObjectStore('backups', { keyPath: 'id' });
         if (!database.objectStoreNames.contains('settings')) database.createObjectStore('settings', { keyPath: 'key' });
         if (!database.objectStoreNames.contains('metadata')) database.createObjectStore('metadata', { keyPath: 'key' });
+        if (!database.objectStoreNames.contains('searchIndex')) {
+          const store = database.createObjectStore('searchIndex', { keyPath: 'documentId' });
+          store.createIndex('updatedAt', 'updatedAt');
+        }
       };
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
@@ -54,7 +58,7 @@ export const seedWorkspace = async (page, workspace = workspaceFixture) => {
           folders: seed.folders,
           documents: seed.documents,
           updatedAt: new Date().toISOString(),
-          version: 1,
+          version: 2,
         });
         transaction.objectStore('metadata').put({
           key: 'legacy-local-storage-v1',

@@ -5,6 +5,7 @@ import {
   getWorkspace,
   listBackups,
   saveWorkspace,
+  searchDocumentIndex,
 } from './indexedDbStorage';
 
 describe('indexedDbStorage', () => {
@@ -53,5 +54,22 @@ describe('indexedDbStorage', () => {
     await saveWorkspace(workspace);
 
     await expect(getWorkspace()).resolves.toEqual(workspace);
+  });
+
+  it('indexe les documents par nom, chemin et texte normalisé', async () => {
+    await saveWorkspace({
+      folders: { Terminale: { Mathématiques: {} } },
+      documents: [
+        { id: 'maths-1', name: 'Révisions intégrales.pdf', path: 'Terminale > Mathématiques', type: 'application/pdf' },
+        { id: 'physique-1', name: 'Optique.pdf', path: 'Terminale > Physique', type: 'application/pdf' },
+      ],
+    });
+
+    await expect(searchDocumentIndex('integrales')).resolves.toMatchObject([
+      { documentId: 'maths-1', name: 'Révisions intégrales.pdf' },
+    ]);
+    await expect(searchDocumentIndex('mathématiques')).resolves.toMatchObject([
+      { documentId: 'maths-1', path: 'Terminale > Mathématiques' },
+    ]);
   });
 });
