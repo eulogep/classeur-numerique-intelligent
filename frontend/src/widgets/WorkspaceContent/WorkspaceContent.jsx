@@ -1,6 +1,14 @@
-import Dashboard from '../../components/Dashboard';
-import DynamicCards from '../../components/DynamicCards';
+import React, { Suspense, lazy } from 'react';
 import DocumentManagementPanel from '../../features/manage-documents/ui/DocumentManagementPanel';
+
+const Dashboard = lazy(() => import('../../components/Dashboard'));
+const DynamicCards = lazy(() => import('../../components/DynamicCards'));
+
+const DeferredView = ({ children }) => (
+  <Suspense fallback={<div className="content-loading" role="status">Chargement de la vue…</div>}>
+    {children}
+  </Suspense>
+);
 
 const WelcomePanel = ({ onCreateFirstFolder }) => (
   <>
@@ -79,7 +87,7 @@ const WorkspaceContent = ({
             <div className="stat-card"><div className="stat-value">{(totalSize / (1024 * 1024)).toFixed(1)}</div><div className="stat-label">MB Total</div></div>
             <div className="stat-card"><div className="stat-value">{recentDocuments.length}</div><div className="stat-label">Récents</div></div>
           </div>
-          <Dashboard folders={folders} documents={documents} />
+          <DeferredView><Dashboard folders={folders} documents={documents} /></DeferredView>
         </div>
       </section>
     );
@@ -93,12 +101,14 @@ const WorkspaceContent = ({
           <div className="content-subtitle">Vue interactive de votre organisation</div>
         </div>
         <div className="content-body">
-          <DynamicCards
-            folders={folders}
-            documents={documents}
-            onFolderSelect={onFolderSelect}
-            onDocumentSelect={onDocumentSelect}
-          />
+          <DeferredView>
+            <DynamicCards
+              folders={folders}
+              documents={documents}
+              onFolderSelect={onFolderSelect}
+              onDocumentSelect={onDocumentSelect}
+            />
+          </DeferredView>
         </div>
       </section>
     );
