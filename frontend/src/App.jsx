@@ -15,6 +15,7 @@ import DynamicCards from './components/DynamicCards';
 import ToastNotifications from './components/ToastNotifications';
 import ParticleEffects from './components/ParticleEffects';
 import GlobalSearch from './components/GlobalSearch';
+import { getWorkspace, saveWorkspace } from './lib/storage/indexedDbStorage';
 
 function App() {
   const [folders, setFolders] = useState({});
@@ -27,64 +28,42 @@ function App() {
   const [showDashboard, setShowDashboard] = useState(false);
   const [useAdvancedSearch, setUseAdvancedSearch] = useState(false);
   const [showDynamicCards, setShowDynamicCards] = useState(false);
+  const [storageReady, setStorageReady] = useState(false);
 
   useEffect(() => {
-    const loadStoredData = (key, isValid) => {
-      try {
-        const rawValue = localStorage.getItem(key);
-        if (!rawValue) return null;
+    let isMounted = true;
 
-        const value = JSON.parse(rawValue);
-        if (isValid(value)) return value;
-      } catch (error) {
-        // Une donnée locale invalide ne doit pas empêcher le démarrage de l'application.
-      }
-
+    const loadWorkspace = async () => {
       try {
-        localStorage.removeItem(key);
+        const workspace = await getWorkspace();
+        if (!isMounted) return;
+
+        setFolders(workspace.folders);
+        setDocuments(workspace.documents);
       } catch (error) {
-        // Le stockage peut être indisponible (navigation privée ou politique du navigateur).
+        if (window.showToast) {
+          window.showToast('error', 'Stockage', 'Impossible de charger vos données locales.');
+        }
+      } finally {
+        if (isMounted) setStorageReady(true);
       }
-      return null;
     };
 
-    const savedFolders = loadStoredData(
-      'classeurFolders',
-      (value) => value && typeof value === 'object' && !Array.isArray(value)
-    );
-    const savedDocuments = loadStoredData('classeurDocuments', Array.isArray);
-
-    if (savedFolders) setFolders(savedFolders);
-    if (savedDocuments) setDocuments(savedDocuments);
+    void loadWorkspace();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('classeurFolders', JSON.stringify(folders));
-    } catch (error) {
-      if (window.showToast) window.showToast('error', 'Stockage', 'Impossible d’enregistrer les dossiers localement.');
-    }
-  }, [folders]);
+    if (!storageReady) return;
 
-  useEffect(() => {
-    const docsToSave = documents.map(doc => ({
-      ...doc,
-      content: doc.type && (doc.type.includes('image') || doc.type.includes('text') || doc.type.includes('pdf'))
-        ? doc.content : null,
-    }));
-
-    try {
-      localStorage.setItem('classeurDocuments', JSON.stringify(docsToSave));
-    } catch (error) {
-      const slimDocuments = documents.map(doc => ({ ...doc, content: null }));
-      try {
-        localStorage.setItem('classeurDocuments', JSON.stringify(slimDocuments));
-        if (window.showToast) window.showToast('warning', 'Stockage', 'Quota dépassé, aperçus non conservés.');
-      } catch (fallbackError) {
-        if (window.showToast) window.showToast('error', 'Stockage', 'Impossible d’enregistrer les documents localement.');
+    void saveWorkspace({ folders, documents }).catch(() => {
+      if (window.showToast) {
+        window.showToast('error', 'Stockage', 'Impossible d’enregistrer vos modifications localement.');
       }
-    }
-  }, [documents]);
+    });
+  }, [folders, documents, storageReady]);
 
   const getFileType = useCallback((mimeType) => {
     if (!mimeType) return 'Autre';

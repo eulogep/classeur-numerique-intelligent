@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import './ThemeManager.css';
+import { useIndexedDbSetting } from '../lib/storage/useIndexedDbSetting';
 
 const ThemeManager = ({ onThemeChange }) => {
-  const [currentTheme, setCurrentTheme] = useState('default');
+  const [currentTheme, setCurrentTheme, isThemeReady] = useIndexedDbSetting('selectedTheme', 'default');
   const [showThemePanel, setShowThemePanel] = useState(false);
-  const [customColors, setCustomColors] = useState({
+  const [customColors, setCustomColors, areCustomColorsReady] = useIndexedDbSetting('customColors', {
     primary: '#667eea',
     secondary: '#764ba2',
     accent: '#4ECDC4',
@@ -90,25 +91,11 @@ const ThemeManager = ({ onThemeChange }) => {
   }, [onThemeChange]);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('selectedTheme');
-    const savedCustomColors = localStorage.getItem('customColors');
-    
-    if (savedTheme) {
-      setCurrentTheme(savedTheme);
-    }
-    
-    if (savedCustomColors) {
-      setCustomColors(JSON.parse(savedCustomColors));
-    }
-  }, []);
+    if (!isThemeReady || !areCustomColorsReady) return;
 
-  useEffect(() => {
-    localStorage.setItem('selectedTheme', currentTheme);
-    localStorage.setItem('customColors', JSON.stringify(customColors));
-    
     const theme = currentTheme === 'custom' ? customColors : themes[currentTheme];
     applyTheme(theme);
-  }, [currentTheme, customColors, themes, applyTheme]);
+  }, [currentTheme, customColors, themes, applyTheme, isThemeReady, areCustomColorsReady]);
 
   const handleThemeSelect = (themeKey) => {
     setCurrentTheme(themeKey);

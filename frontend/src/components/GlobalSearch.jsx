@@ -1,27 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './GlobalSearch.css';
+import { useIndexedDbSetting } from '../lib/storage/useIndexedDbSetting';
 
 const GlobalSearch = ({ documents = [], folders = {}, onItemSelect }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState([]);
   const [selectedResult, setSelectedResult] = useState(-1);
-  const [searchHistory, setSearchHistory] = useState([]);
+  const [searchHistory, setSearchHistory] = useIndexedDbSetting('globalSearchHistory', []);
   const modalRef = useRef(null);
   const inputRef = useRef(null);
-
-  // Charger l'historique de recherche
-  useEffect(() => {
-    const savedHistory = localStorage.getItem('globalSearchHistory');
-    if (savedHistory) {
-      setSearchHistory(JSON.parse(savedHistory));
-    }
-  }, []);
-
-  // Sauvegarder l'historique
-  useEffect(() => {
-    localStorage.setItem('globalSearchHistory', JSON.stringify(searchHistory));
-  }, [searchHistory]);
 
   // Gérer les raccourcis clavier globaux et événements personnalisés
   useEffect(() => {

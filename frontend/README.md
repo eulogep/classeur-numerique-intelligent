@@ -63,16 +63,16 @@ Un classeur numérique simple et efficace pour organiser vos cours et documents 
 
 ## 💾 Stockage
 
-- Toutes vos données sont sauvegardées localement dans le navigateur
-- Vos documents et organisation persistent entre les sessions
-- Aucune donnée n'est envoyée sur internet
+- Les documents, dossiers, sauvegardes et préférences sont enregistrés localement dans IndexedDB.
+- Les anciennes données `localStorage` sont importées automatiquement une seule fois au premier démarrage.
+- Vos documents et votre organisation persistent entre les sessions sans être envoyés sur internet.
 
 ## 🛠️ Technologies
 
 - React 18
 - Vite 8
 - CSS moderne
-- Stockage local (localStorage)
+- Persistance locale versionnée (IndexedDB)
 
 ## 🎓 Parfait pour les étudiants
 
