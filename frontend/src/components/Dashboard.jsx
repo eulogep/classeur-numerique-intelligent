@@ -1,96 +1,63 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo } from 'react';
 import './Dashboard.css';
 
+const getFileType = (mimeType = '') => {
+  if (mimeType.includes('pdf')) return 'PDF';
+  if (mimeType.includes('word') || mimeType.includes('document')) return 'Document';
+  if (mimeType.includes('image')) return 'Image';
+  if (mimeType.includes('video')) return 'Vidéo';
+  if (mimeType.includes('audio')) return 'Audio';
+  if (mimeType.includes('zip') || mimeType.includes('rar')) return 'Archive';
+  return 'Autre';
+};
+
 const Dashboard = ({ folders, documents }) => {
-  const [stats, setStats] = useState({
-    totalFolders: 0,
-    totalDocuments: 0,
-    totalSize: 0,
-    recentActivity: [],
-    typeDistribution: {},
-    folderDistribution: {},
-    growthData: []
-  });
+  const stats = useMemo(() => {
+    const countFolders = (folderTree) => Object.values(folderTree || {}).reduce((count, child) => (
+      count + 1 + (typeof child === 'object' && child !== null ? countFolders(child) : 0)
+    ), 0);
+    const typeDistribution = {};
+    const folderDistribution = {};
+    const dailyCounts = new Map();
+    let totalSize = 0;
 
-  const calculateStats = useCallback(() => {
-    // Calculer le nombre total de dossiers
-    const countFolders = (folderObj) => {
-      let count = 0;
-      Object.keys(folderObj).forEach(key => {
-        count++;
-        if (typeof folderObj[key] === 'object' && folderObj[key] !== null) {
-          count += countFolders(folderObj[key]);
-        }
-      });
-      return count;
-    };
+    documents.forEach((document) => {
+      totalSize += Number(document.size) || 0;
+      const type = getFileType(document.type);
+      typeDistribution[type] = (typeDistribution[type] || 0) + 1;
+      folderDistribution[document.path] = (folderDistribution[document.path] || 0) + 1;
+      const dateKey = new Date(document.lastModified).toDateString();
+      dailyCounts.set(dateKey, (dailyCounts.get(dateKey) || 0) + 1);
+    });
 
-    const totalFolders = countFolders(folders);
-    const totalDocuments = documents.length;
-    const totalSize = documents.reduce((sum, doc) => sum + doc.size, 0);
+    const growthData = Array.from({ length: 7 }, (_, offset) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (6 - offset));
+      return {
+        date: date.toLocaleDateString('fr-FR', { weekday: 'short' }),
+        count: dailyCounts.get(date.toDateString()) || 0,
+      };
+    });
 
-    // Distribution par type
-    const typeDistribution = documents.reduce((acc, doc) => {
-      const type = getFileType(doc.type);
-      acc[type] = (acc[type] || 0) + 1;
-      return acc;
-    }, {});
-
-    // Distribution par dossier
-    const folderDistribution = documents.reduce((acc, doc) => {
-      acc[doc.path] = (acc[doc.path] || 0) + 1;
-      return acc;
-    }, {});
-
-    // Activité récente (7 derniers jours)
-    const recentActivity = documents
-      .sort((a, b) => new Date(b.lastModified) - new Date(a.lastModified))
-      .slice(0, 5);
-
-    // Données de croissance (simulation)
-    const growthData = generateGrowthData(documents);
-
-    setStats({
-      totalFolders,
-      totalDocuments,
+    return {
+      totalFolders: countFolders(folders),
+      totalDocuments: documents.length,
       totalSize,
-      recentActivity,
+      recentActivity: [...documents]
+        .sort((first, second) => new Date(second.lastModified) - new Date(first.lastModified))
+        .slice(0, 5),
       typeDistribution,
       folderDistribution,
-      growthData
-    });
+      growthData,
+      maxGrowth: Math.max(...growthData.map((day) => day.count), 1),
+    };
   }, [folders, documents]);
 
-  useEffect(() => {
-    calculateStats();
-  }, [calculateStats]);
-
-  const getFileType = (mimeType) => {
-    if (mimeType.includes('pdf')) return 'PDF';
-    if (mimeType.includes('word') || mimeType.includes('document')) return 'Document';
-    if (mimeType.includes('image')) return 'Image';
-    if (mimeType.includes('video')) return 'Vidéo';
-    if (mimeType.includes('audio')) return 'Audio';
-    if (mimeType.includes('zip') || mimeType.includes('rar')) return 'Archive';
-    return 'Autre';
-  };
-
-  const generateGrowthData = (docs) => {
-    const last7Days = [];
-    for (let i = 6; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      const dayDocs = docs.filter(doc => {
-        const docDate = new Date(doc.lastModified);
-        return docDate.toDateString() === date.toDateString();
-      });
-      last7Days.push({
-        date: date.toLocaleDateString('fr-FR', { weekday: 'short' }),
-        count: dayDocs.length
-      });
-    }
-    return last7Days;
-  };
+  const topFolders = useMemo(() => (
+    Object.entries(stats.folderDistribution)
+      .sort(([, firstCount], [, secondCount]) => secondCount - firstCount)
+      .slice(0, 5)
+  ), [stats.folderDistribution]);
 
   const formatFileSize = (bytes) => {
     if (bytes === 0) return '0 B';
@@ -98,12 +65,6 @@ const Dashboard = ({ folders, documents }) => {
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-
-  const getTopFolders = () => {
-    return Object.entries(stats.folderDistribution)
-      .sort(([,a], [,b]) => b - a)
-      .slice(0, 5);
   };
 
   return (
@@ -177,7 +138,7 @@ const Dashboard = ({ folders, documents }) => {
         <div className="dashboard-section">
           <h3>🔥 Dossiers les plus actifs</h3>
           <div className="top-folders">
-            {getTopFolders().map(([folder, count], index) => (
+            {topFolders.map(([folder, count], index) => (
               <div key={folder} className="folder-item">
                 <div className="folder-rank">#{index + 1}</div>
                 <div className="folder-info">
@@ -221,7 +182,7 @@ const Dashboard = ({ folders, documents }) => {
                   <div 
                     className="growth-fill"
                     style={{ 
-                      height: `${Math.max((day.count / Math.max(...stats.growthData.map(d => d.count))) * 100, 5)}%`
+                      height: `${Math.max((day.count / stats.maxGrowth) * 100, 5)}%`
                     }}
                   ></div>
                 </div>

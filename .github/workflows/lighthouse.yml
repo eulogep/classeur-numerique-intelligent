@@ -1,10 +1,13 @@
-name: Lighthouse Performance
+name: Continuous Quality
 
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,8 +38,7 @@ jobs:
 
       - name: Serve production bundle
         working-directory: frontend
-        run: |
-          python3 -m http.server 4173 --directory dist > /tmp/classeur-http-server.log 2>&1 &
+        run: python3 -m http.server 4173 --directory dist > /tmp/classeur-http-server.log 2>&1 &
 
       - name: Wait for local server
         run: curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:4173/
@@ -48,3 +50,42 @@ jobs:
           runs: 3
           uploadArtifacts: true
           temporaryPublicStorage: true
+
+  dependency-audit:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Generate npm audit report
+        id: npm-audit
+        working-directory: frontend
+        run: |
+          mkdir -p ../quality-reports
+          set +e
+          npm audit --json > ../quality-reports/npm-audit.json
+          audit_status=$?
+          echo "audit_status=$audit_status" >> "$GITHUB_OUTPUT"
+          exit $audit_status
+
+      - name: Upload vulnerability report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-vulnerability-report
+          path: quality-reports/npm-audit.json
+          if-no-files-found: error
+          retention-days: 30

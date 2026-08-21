@@ -110,6 +110,7 @@ npm run build
 | [Rapport complet des améliorations](docs/PROJECT_IMPROVEMENTS_REPORT.md) | Modernisation, fiabilité, architecture et CI/CD |
 | [Architecture modulaire](docs/MODULAR_ARCHITECTURE_PROPOSAL.md) | Structure cible et stratégie de migration progressive |
 | [Plan de tests Playwright](docs/PLAYWRIGHT_TEST_PLAN.md) | Parcours end-to-end et critères d’acceptation |
+| [Plan de version majeure](docs/V2_MAJOR_RELEASE_PLAN.md) | Périmètre, compatibilité des données et critères de sortie |
 
 ## Licence
 

@@ -166,11 +166,19 @@ body {
   width: 200px;
   cursor: pointer;
   transition: all 0.15s;
+  font-family: inherit;
+  text-align: left;
 }
 
 .header-search:hover {
   border-color: var(--border-hover);
   background: rgba(255,255,255,0.07);
+}
+
+.header-search:focus-visible {
+  outline: 3px solid rgba(124, 92, 252, 0.45);
+  outline-offset: 2px;
+  border-color: var(--primary-light);
 }
 
 .header-search-kbd {
@@ -531,3 +539,11 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+.content-loading {
+  display: grid;
+  min-height: 12rem;
+  place-items: center;
+  color: var(--text-secondary);
+  font-weight: 600;
+}

@@ -21,6 +21,12 @@
   transform: scale(1.01);
 }
 
+.drop-zone:focus-visible {
+  outline: 3px solid rgba(167, 139, 250, 0.45);
+  outline-offset: 3px;
+  border-color: var(--primary-color, #A78BFA);
+}
+
 .drop-zone.processing { opacity: 0.7; cursor: not-allowed; }
 
 .drop-zone-content {
@@ -70,3 +76,16 @@
 .folder-btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
 
 .import-info p { font-size: 0.75rem; color: var(--text-muted, #94a3b8); text-align: center; margin: 0; }
+.import-privacy { margin-top: 0.2rem !important; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

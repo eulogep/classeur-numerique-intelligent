@@ -39,14 +39,16 @@ const AppHeader = ({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <div
+        <button
+          type="button"
           className="header-search"
           onClick={onOpenGlobalSearch}
           title="Recherche globale (Ctrl+K)"
+          aria-label="Ouvrir la recherche globale"
         >
           🔍 Rechercher…
-          <span className="header-search-kbd">⌘K</span>
-        </div>
+          <span className="header-search-kbd" aria-hidden="true">⌘K</span>
+        </button>
         <div style={{
           width: 30, height: 30, borderRadius: 8,
           background: 'linear-gradient(135deg, #7C5CFC, #FC5C9B)',
