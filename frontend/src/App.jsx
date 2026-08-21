@@ -16,6 +16,8 @@ import ToastNotifications from './components/ToastNotifications';
 import ParticleEffects from './components/ParticleEffects';
 import GlobalSearch from './components/GlobalSearch';
 import { getWorkspace, saveWorkspace } from './lib/storage/indexedDbStorage';
+import { folderPathExists } from './entities/folder/model/folderTree';
+import { documentsInFolder, getDocumentCategory } from './entities/document/model/documents';
 
 function App() {
   const [folders, setFolders] = useState({});
@@ -65,29 +67,13 @@ function App() {
     });
   }, [folders, documents, storageReady]);
 
-  const getFileType = useCallback((mimeType) => {
-    if (!mimeType) return 'Autre';
-    if (mimeType.includes('pdf')) return 'PDF';
-    if (mimeType.includes('word') || mimeType.includes('document')) return 'Document';
-    if (mimeType.includes('image')) return 'Image';
-    if (mimeType.includes('video')) return 'Vidéo';
-    if (mimeType.includes('audio')) return 'Audio';
-    if (mimeType.includes('zip') || mimeType.includes('rar')) return 'Archive';
-    if (mimeType.includes('text')) return 'Texte';
-    return 'Autre';
-  }, []);
-
-  const getDocumentsInFolder = useCallback((folderPath) => {
-    return documents.filter(doc => doc.path === folderPath);
-  }, [documents]);
-
   useEffect(() => {
-    let filtered = getDocumentsInFolder(selectedFolder);
+    let filtered = documentsInFolder(documents, selectedFolder);
     if (searchTerm) {
       filtered = filtered.filter(doc => doc.name.toLowerCase().includes(searchTerm.toLowerCase()));
     }
     if (currentFilter !== 'all') {
-      filtered = filtered.filter(doc => getFileType(doc.type).toLowerCase() === currentFilter);
+      filtered = filtered.filter(doc => getDocumentCategory(doc.type).toLowerCase() === currentFilter);
     }
     filtered = [...filtered].sort((a, b) => {
       if (currentSort === 'name') return a.name.localeCompare(b.name);
@@ -96,7 +82,7 @@ function App() {
       return 0;
     });
     setFilteredDocuments(filtered);
-  }, [selectedFolder, documents, searchTerm, currentFilter, currentSort, getDocumentsInFolder, getFileType]);
+  }, [selectedFolder, documents, searchTerm, currentFilter, currentSort]);
 
   const toast = (type, title, message) => {
     if (window.showToast) window.showToast(type, title, message);
@@ -126,17 +112,9 @@ function App() {
   const handleFilterChange = (filter) => setCurrentFilter(filter);
   const handleSortChange = (sort) => setCurrentSort(sort);
 
-  const folderExists = (foldersObj, path) => {
-    const parts = path.split(' > ');
-    if (parts.length === 1) return foldersObj.hasOwnProperty(parts[0]);
-    if (parts.length === 2) return foldersObj[parts[0]] && foldersObj[parts[0]].hasOwnProperty(parts[1]);
-    if (parts.length === 3) return foldersObj[parts[0]] && foldersObj[parts[0]][parts[1]] && foldersObj[parts[0]][parts[1]].hasOwnProperty(parts[2]);
-    return false;
-  };
-
   const handleFoldersChange = (newFolders) => {
     setFolders(newFolders);
-    if (selectedFolder && !folderExists(newFolders, selectedFolder)) setSelectedFolder(null);
+    if (selectedFolder && !folderPathExists(newFolders, selectedFolder)) setSelectedFolder(null);
     toast('success', 'Structure mise à jour', 'Organisation des dossiers modifiée');
   };
 

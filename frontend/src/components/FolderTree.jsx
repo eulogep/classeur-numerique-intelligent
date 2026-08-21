@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import './FolderTree.css';
+import { addFolderToTree, removeFolderFromTree, renameFolderInTree } from '../entities/folder/model/folderTree';
+import { removeDocumentsInFolder, renameDocumentsInFolder } from '../entities/document/model/documents';
 
 const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, documents = [], onDocumentsChange }) => {
   const [hoveredFolder, setHoveredFolder] = useState(null);
@@ -35,123 +37,41 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
   const getTotalDocumentCount = () => documents.length;
 
   const handleAddFolder = () => {
-    if (!newFolderName.trim()) {
-      setError('Le nom du dossier ne peut pas être vide');
-      return;
+    try {
+      const updatedFolders = addFolderToTree(folders, newFolderName, parentFolder);
+      onFoldersChange(updatedFolders);
+      setNewFolderName('');
+      setParentFolder('');
+      setShowAddModal(false);
+      setError('');
+    } catch (storageError) {
+      setError(storageError.message);
     }
-
-    if (newFolderName.trim().length < 2) {
-      setError('Le nom du dossier doit contenir au moins 2 caractères');
-      return;
-    }
-
-    const updatedFolders = { ...folders };
-
-    if (parentFolder) {
-      // Ajouter un sous-dossier
-      const pathParts = parentFolder.split(' > ');
-      if (pathParts.length === 1) {
-        // Sous-dossier d'un dossier principal
-        if (updatedFolders[parentFolder]) {
-          updatedFolders[parentFolder][newFolderName.trim()] = [];
-        }
-      } else if (pathParts.length === 2) {
-        // Sous-dossier d'un sous-dossier
-        const parent = updatedFolders[pathParts[0]];
-        if (parent && parent[pathParts[1]]) {
-          parent[pathParts[1]][newFolderName.trim()] = [];
-        }
-      }
-    } else {
-      // Ajouter un dossier principal
-      updatedFolders[newFolderName.trim()] = {};
-    }
-
-    onFoldersChange(updatedFolders);
-    setNewFolderName('');
-    setParentFolder('');
-    setShowAddModal(false);
-    setError('');
   };
 
   const handleEditFolder = () => {
-    if (!newFolderName.trim()) {
-      setError('Le nom du dossier ne peut pas être vide');
-      return;
+    try {
+      const { tree, path } = renameFolderInTree(folders, editingFolder.path, newFolderName);
+      onDocumentsChange?.(renameDocumentsInFolder(documents, editingFolder.path, path));
+      onFoldersChange(tree);
+      onFolderSelect(path);
+      setNewFolderName('');
+      setEditingFolder(null);
+      setShowEditModal(false);
+      setError('');
+    } catch (storageError) {
+      setError(storageError.message);
     }
-
-    if (newFolderName.trim().length < 2) {
-      setError('Le nom du dossier doit contenir au moins 2 caractères');
-      return;
-    }
-
-    const updatedFolders = { ...folders };
-    const oldPath = editingFolder.path;
-    const newPath = oldPath.replace(editingFolder.name, newFolderName.trim());
-
-    // Mettre à jour le chemin de tous les documents dans ce dossier.
-    const updatedDocuments = documents.map(doc => (
-      doc.path === oldPath ? { ...doc, path: newPath } : doc
-    ));
-    onDocumentsChange?.(updatedDocuments);
-
-    // Mettre à jour la structure des dossiers
-    const pathParts = oldPath.split(' > ');
-    if (pathParts.length === 1) {
-      // Renommer un dossier principal
-      updatedFolders[newFolderName.trim()] = updatedFolders[editingFolder.name];
-      delete updatedFolders[editingFolder.name];
-    } else if (pathParts.length === 2) {
-      // Renommer un sous-dossier
-      const parent = updatedFolders[pathParts[0]];
-      if (parent) {
-        parent[newFolderName.trim()] = parent[editingFolder.name];
-        delete parent[editingFolder.name];
-      }
-    } else if (pathParts.length === 3) {
-      // Renommer un sous-sous-dossier
-      const parent = updatedFolders[pathParts[0]];
-      if (parent && parent[pathParts[1]]) {
-        parent[pathParts[1]][newFolderName.trim()] = parent[pathParts[1]][editingFolder.name];
-        delete parent[pathParts[1]][editingFolder.name];
-      }
-    }
-
-    onFoldersChange(updatedFolders);
-    setNewFolderName('');
-    setEditingFolder(null);
-    setShowEditModal(false);
-    setError('');
   };
 
   const handleDeleteFolder = (folderPath) => {
-    if (window.confirm(`Êtes-vous sûr de vouloir supprimer le dossier "${folderPath}" et tous ses documents ?`)) {
-      const updatedFolders = { ...folders };
+    if (!window.confirm(`Êtes-vous sûr de vouloir supprimer le dossier "${folderPath}" et tous ses documents ?`)) return;
 
-      // Supprimer tous les documents du dossier.
-      const filteredDocuments = documents.filter(doc => !doc.path.startsWith(folderPath));
-      onDocumentsChange?.(filteredDocuments);
-
-      // Supprimer le dossier de la structure
-      const pathParts = folderPath.split(' > ');
-      if (pathParts.length === 1) {
-        // Dossier principal
-        delete updatedFolders[pathParts[0]];
-      } else if (pathParts.length === 2) {
-        // Sous-dossier
-        const parent = updatedFolders[pathParts[0]];
-        if (parent) {
-          delete parent[pathParts[1]];
-        }
-      } else if (pathParts.length === 3) {
-        // Sous-sous-dossier
-        const parent = updatedFolders[pathParts[0]];
-        if (parent && parent[pathParts[1]]) {
-          delete parent[pathParts[1]][pathParts[2]];
-        }
-      }
-
-      onFoldersChange(updatedFolders);
+    try {
+      onDocumentsChange?.(removeDocumentsInFolder(documents, folderPath));
+      onFoldersChange(removeFolderFromTree(folders, folderPath));
+    } catch (storageError) {
+      setError(storageError.message);
     }
   };
 
@@ -205,6 +125,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
       <div key={folderName} className="folder-item">
         <div 
           className={`folder-header ${isSelected ? 'selected' : ''}`}
+          data-testid={`folder-node-${currentPath}`}
           onClick={() => onFolderSelect(currentPath)}
           onMouseEnter={() => setHoveredFolder(currentPath)}
           onMouseLeave={() => setHoveredFolder(null)}
@@ -224,6 +145,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
             <div className="folder-actions">
               <button 
                 className="folder-action-btn add-btn"
+                data-testid={`folder-add-child-${currentPath}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   openAddModal(currentPath);
@@ -234,6 +156,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
               </button>
               <button 
                 className="folder-action-btn edit-btn"
+                data-testid={`folder-edit-${currentPath}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   openEditModal(currentPath);
@@ -244,6 +167,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
               </button>
               <button 
                 className="folder-action-btn delete-btn"
+                data-testid={`folder-delete-${currentPath}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   handleDeleteFolder(currentPath);
@@ -279,6 +203,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
         </div>
         <button 
           className="add-root-folder-btn"
+          data-testid="folder-add-root"
           onClick={() => openAddModal()}
           title="Ajouter un dossier principal"
         >
@@ -298,6 +223,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
           <p>Créez votre premier dossier pour organiser vos documents</p>
           <button 
             className="create-first-folder-btn"
+            data-testid="folder-create-first"
             onClick={() => openAddModal()}
           >
             ➕ Créer mon premier dossier
@@ -319,6 +245,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
                   onChange={(e) => setNewFolderName(e.target.value)}
                   placeholder="Nom du dossier"
                   className="folder-input"
+                  data-testid="folder-name-input"
                 />
               </div>
               
@@ -328,6 +255,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
                   value={parentFolder}
                   onChange={(e) => setParentFolder(e.target.value)}
                   className="folder-select"
+                  data-testid="folder-parent-select"
                 >
                   {getFolderOptions().map(option => (
                     <option key={option.value} value={option.value}>
@@ -353,6 +281,7 @@ const FolderTree = ({ folders, onFolderSelect, selectedFolder, onFoldersChange, 
                 </button>
                 <button 
                   className="confirm-btn"
+                  data-testid="folder-confirm-create"
                   onClick={handleAddFolder}
                 >
                   Créer
